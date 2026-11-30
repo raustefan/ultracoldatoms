@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Rb-87 Kühllabor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a physics lesson, shown on a projector
+   IDEA the optical table at night: 780 nm beams in a dark lab, a cloud of atoms you can fly into
+   PICTURE the live 3D vacuum cell: six beams, coils, the atom cloud, the RF knife closing in
+   COLOUR near-black lab ground, laser red, cold cyan, RF violet
+   TYPE IBM Plex Sans + IBM Plex Mono for readouts
+   LAYOUT laptop: 3D scene fills the left, control panel 400px right; phone: scene on top, panel below */
+:root{color-scheme:dark;--bg:#07090d;--panel:#0e1218;--line:#232a35;--ink:#e9eef5;--dim:#9aa6b6;--red:#ff3b4a;--cyan:#41d3ff;--violet:#b48cff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100%}
+.stage3d{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#111826,#05070a 70%)}
+.stage3d canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;pointer-events:none;font-family:"IBM Plex Mono",monospace}
+.tl{top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left))}
+.tr{top:max(16px,env(safe-area-inset-top));right:16px;text-align:right}
+.bl{bottom:16px;left:max(16px,env(safe-area-inset-left))}
+.br{bottom:16px;right:16px;text-align:right}
+.big{font:600 clamp(34px,5vw,60px)/1 "IBM Plex Mono",monospace;letter-spacing:-.03em}
+.sub{color:var(--dim);font-size:13px}
+#stageName{font:700 15px "IBM Plex Sans";color:var(--cyan);margin-bottom:4px}
+#scalebar{height:6px;border:2px solid var(--ink);border-top:0;margin-top:4px}
+.legend{width:180px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3a3dff,#41d3ff,#ffffff,#ffb347,#ff3b2b);margin:4px 0 2px auto}
+#becTag{color:#bff4ff;font-weight:600}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right)) 28px 20px}
+h1{font:700 30px/1.05 "IBM Plex Sans";letter-spacing:-.02em;margin:0 0 6px}
+.lede{color:var(--dim);margin:0 0 16px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.steps div{padding:6px 6px 7px;border-radius:6px;background:#151b24;color:var(--dim);font-size:12px;line-height:1.2;border:1px solid transparent}
+.steps div b{display:block;font-size:16px;color:var(--ink)}
+.steps .on{border-color:var(--cyan);color:var(--ink);background:#0f2633}
+.steps .past{opacity:.55}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{font:600 14px "IBM Plex Sans";color:var(--ink);background:#1a222e;border:1px solid #2c3746;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button:hover{background:#222c3a}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+button.primary{background:var(--red);border-color:var(--red);color:#fff}
+button.primary:hover{background:#ff5562}
+button:disabled{opacity:.4;cursor:default}
+.card{background:#121821;border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.card h2{font:700 17px "IBM Plex Sans";margin:0 0 6px}
+.card p{margin:0 0 8px}
+.try{color:var(--dim);font-size:14px;margin:0}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;margin:12px 0}
+.ctl label{font-size:14px}
+.ctl output{font:13px "IBM Plex Mono";color:var(--cyan);white-space:nowrap}
+.ctl input{grid-column:1/-1;width:100%;accent-color:var(--red);height:28px}
+.ctl.rf input{accent-color:var(--violet)}
+.ctl.rf output{color:var(--violet)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px}
+.chk input{width:18px;height:18px;accent-color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.grid2 div{font-size:13px;color:var(--dim)}
+.grid2 b{display:block;font:600 17px "IBM Plex Mono";color:var(--ink);white-space:nowrap}
+.meter{position:relative;height:12px;border-radius:6px;background:#1a222e;margin:22px 0 4px;overflow:visible}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,var(--red),var(--violet),var(--cyan))}
+.meter span{position:absolute;top:-18px;font:12px "IBM Plex Mono";color:#bff4ff;transform:translateX(-50%);white-space:nowrap}
+.meter span::after{content:"";position:absolute;left:50%;top:16px;height:16px;border-left:2px dashed #bff4ff}
+.scale{display:flex;justify-content:space-between;font:11px "IBM Plex Mono";color:var(--dim)}
+.chart{position:relative;height:200px}
+.chart canvas{position:absolute;inset:0;width:100%;height:100%}
+details{color:var(--dim);font-size:14px}
+details summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:32px}
+details li{margin-bottom:6px}
+@media(max-width:860px){
+  html,body{height:auto}
+  .app{grid-template-columns:minmax(0,1fr);height:auto}
+  .stage3d{height:62svh;min-height:360px}
+  aside{border-left:0;border-top:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .legend{width:120px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="stage3d" id="view">
+    <div class="hud tl">
+      <div id="stageName">1 · Atome einfangen</div>
+      <div class="big" id="hudT">—</div>
+      <div class="sub" id="hudN">—</div>
+      <div class="sub" id="becTag" hidden></div>
+    </div>
+    <div class="hud tr"><div class="sub">Zeit im Experiment</div><div style="font-size:18px" id="hudTime">0 ms</div><div class="sub" id="hudRate"></div></div>
+    <div class="hud bl"><div class="sub" id="scaleLbl">1 mm</div><div id="scalebar" style="width:100px"></div></div>
+    <div class="hud br"><div class="sub">Geschwindigkeit der Atome</div><div class="legend"></div><div class="sub">1 mm/s · 0,1 m/s · 30 m/s</div></div>
+  </section>
+
+  <aside>
+    <h1>Rubidium-Atome kühlen bis fast zum absoluten Nullpunkt</h1>
+    <p class="lede">Wir starten mit Gas bei Raumtemperatur und enden bei weniger als einem Millionstel Grad über dem absoluten Nullpunkt (−273,15 °C). Zuerst bremsen Laser die Atome, dann lassen wir die heißesten Atome „verdampfen“. Ziehen zum Drehen, Mausrad zum Zoomen.</p>
+
+    <div class="steps" id="steps">
+      <div data-s="mot"><b>1</b>Atome fangen</div>
+      <div data-s="cool"><b>2</b>Laser­kühlung</div>
+      <div data-s="trap"><b>3</b>Magnet­falle</div>
+      <div data-s="evap"><b>4</b>Verdampfen</div>
+    </div>
+    <div class="row">
+      <button class="primary" id="runAll">Alles abspielen</button>
+      <button id="next">Nächster Schritt</button>
+      <button id="pause">Pause</button>
+      <button id="reset">Neustart</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="auto"> Schritte automatisch weiterschalten</label>
+
+    <div class="card"><h2 id="infoH"></h2><p id="infoP"></p><p class="try" id="infoTry"></p></div>
+
+    <div class="grid2">
+      <div>Temperatur<b id="rT">—</b></div>
+      <div>Anzahl Atome<b id="rN">—</b></div>
+      <div>Dichte (Atome pro cm³)<b id="rD">—</b></div>
+      <div id="rXlbl">Theorie: tiefste Temperatur<b id="rX">—</b></div>
+    </div>
+
+    <div class="meter" id="meter"><i id="meterFill"></i><span id="becMark">Ziel: BEC</span></div>
+    <div class="scale"><span>„Wie nah am BEC?“ weit weg</span><span id="rPSD">—</span><span>erreicht</span></div>
+
+    <div id="laserCtl">
+      <div class="ctl"><label for="det">Laserfarbe: Verstimmung Δ (wie weit „zu rot“)</label><output id="detO"></output><input type="range" id="det" min="-5" max="0" step="0.05"></div>
+      <div class="ctl"><label for="sat">Laserhelligkeit s</label><output id="satO"></output><input type="range" id="sat" min="-1.7" max="1" step="0.05"></div>
+      <div class="ctl"><label for="grad">Stärke des Magnetfelds (Gradient)</label><output id="gradO"></output><input type="range" id="grad" min="0" max="30" step="0.5"></div>
+    </div>
+    <div id="rfCtl">
+      <div class="ctl rf"><label for="rfEnd">Endposition des Radio-„Messers“ (Frequenz)</label><output id="rfEndO"></output><input type="range" id="rfEnd" min="3.7" max="6.3" step="0.02"></div>
+      <div class="ctl rf"><label for="evapTime">Dauer des Verdampfens</label><output id="evapTimeO"></output><input type="range" id="evapTime" min="0.5" max="15" step="0.5"></div>
+    </div>
+    <div class="ctl"><label for="speed">Abspielgeschwindigkeit</label><output id="speedO"></output><input type="range" id="speed" min="-1" max="1" step="0.05" value="0"></div>
+    <label class="chk"><input type="checkbox" id="autozoom" checked> Automatisch auf die Wolke zoomen</label>
+    <label class="chk"><input type="checkbox" id="spin" checked> Ansicht langsam drehen</label>
+
+    <div class="card"><h2>Temperaturverlauf</h2>
+      <div class="chart"><canvas id="chart"></canvas></div>
+      <p class="try" style="margin-top:6px">Jeder Strich nach unten ist zehnmal kälter. Rot: Grenze der Laserkühlung (146 µK). Grau: Rückstoßgrenze (362 nK). Hellblau: ab hier entsteht ein BEC. Die Schritte 1 bis 4 sind nicht maßstabsgetreu (1 und 2 dauern Millisekunden, 4 dauert Sekunden).</p>
+    </div>
+
+    <details open>
+      <summary>Kleines Lexikon</summary>
+      <ul>
+        <li><b>Temperatur:</b> wie schnell sich die Atome bewegen. Bei Raumtemperatur fliegen Rubidium-Atome mit etwa 300 m/s (so schnell wie ein Flugzeug), bei 1 µK nur noch mit etwa 1 cm/s.</li>
+        <li><b>mK, µK, nK:</b> Milli-, Mikro-, Nano-Kelvin, also Tausendstel, Millionstel, Milliardstel Grad über dem absoluten Nullpunkt.</li>
+        <li><b>Rubidium-87:</b> ein Metall-Atom, das man gut mit Laserlicht der Wellenlänge 780 nm (knapp unsichtbares Infrarot) anstoßen kann.</li>
+        <li><b>Doppler-Effekt:</b> wie bei einem Krankenwagen, dessen Sirene höher klingt, wenn er auf dich zufährt. Ein Atom, das auf den Laser zufliegt, „sieht“ das Licht etwas blauer.</li>
+        <li><b>MOT (magneto-optische Falle):</b> sechs Laserstrahlen plus ein Magnetfeld. Die Laser bremsen, das Magnetfeld schiebt die Atome zur Mitte.</li>
+        <li><b>BEC (Bose-Einstein-Kondensat):</b> wenn die Atome so kalt und dicht sind, dass ihre Quantenwellen überlappen, verhalten sich Tausende Atome wie ein einziges „Super-Atom“. Nobelpreis 2001.</li>
+      </ul>
+    </details>
+    <details>
+      <summary>Für Fortgeschrittene: was das Modell rechnet und was nicht</summary>
+      <ul>
+        <li><b>Laserkühlung:</b> Jeder der sechs Gaußstrahlen (w = 5 mm, λ = 780,24 nm, Γ = 2π·6,07 MHz) drückt mit der Streurate Γ/2 · s/(1+s+(2δ/Γ)²). δ enthält Doppler-Verschiebung kv und Zeeman-Verschiebung µ<sub>B</sub>B′x. Zufällige Rückstöße bei Absorption und Emission heizen; daraus folgt die Doppler-Grenze T = ħΓ/2k<sub>B</sub>.</li>
+        <li><b>Laden:</b> Atome kommen aus dem langsamen Teil (&lt; 30 m/s) des 300-K-Gases; schnellere könnten ohnehin nicht eingefangen werden.</li>
+        <li><b>Nicht enthalten:</b> Sub-Doppler-Kühlung (in echten Experimenten bis 10 bis 30 µK), Wechselwirkung über Streulicht, Schwerkraft, Drei-Körper-Verluste.</li>
+        <li><b>Verdampfen:</b> Atome im Zustand |F=2, m<sub>F</sub>=2⟩ in einer harmonischen Falle (ω = 2π·150 Hz). Das RF-Messer entfernt Atome mit Energie über 2h(ν<sub>RF</sub> − 1 MHz). Stöße (σ = 8πa², a = 99 a₀) werden mit der DSMC-Methode simuliert; jedes der ca. 2000 simulierten Teilchen steht für Tausende echte Atome. Hintergrundgas-Lebensdauer 30 s.</li>
+        <li><b>BEC:</b> Die Teilchen sind klassisch, deshalb wird das Kondensat (der helle Kern) aus der Theorie gezeichnet: T<sub>c</sub> = 0,94ħωN<sup>1/3</sup>/k<sub>B</sub>, Kondensatanteil 1 − (T/T<sub>c</sub>)³, Thomas-Fermi-Radius.</li>
+      </ul>
+    </details>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="sim.js"></script>
+<script>
+{
+const C = Sim.C, $ = (id) => document.getElementById(id);
+const INFO = {
+  mot: ['1 · Atome einfangen', 'Sechs Laserstrahlen kreuzen sich in der Mitte. Ihr Licht ist absichtlich etwas „zu rot“ eingestellt. Fliegt ein Atom auf einen Strahl zu, sieht es das Licht durch den Doppler-Effekt genau richtig und schluckt viele Lichtteilchen (Photonen). Jedes gibt ihm einen kleinen Schubs nach hinten: wie Gegenwind, egal in welche Richtung das Atom fliegt. Die beiden Spulen erzeugen ein Magnetfeld, das zusätzlich alle Atome in die Mitte schiebt.', 'Probiere: Schieb die Verstimmung auf 0, dann werden die Atome heißer statt kälter. Stell das Magnetfeld auf 0, dann werden sie zwar gebremst, aber nicht mehr in der Mitte festgehalten.'],
+  cool: ['2 · Laserkühlung bis zur Grenze', 'Jetzt wird das Licht schwächer und fast genau auf die richtige Farbe gestellt. Die Atome werden noch langsamer. Aber jedes Photon gibt auch einen Schubs in eine zufällige Richtung, wie Hagelkörner, die von allen Seiten kommen. Deshalb geht es nicht kälter als etwa 146 µK: die Doppler-Grenze.', 'Probiere: Verändere Laserfarbe und Helligkeit und vergleiche die gemessene Temperatur mit dem Theoriewert rechts.'],
+  trap: ['3 · Magnetfalle', 'Laser aus! Rubidium-Atome sind wie winzige Magnete. Die Spulen allein halten sie jetzt in einer Art Schüssel aus Magnetfeld fest. Ohne Licht gibt es keine zufälligen Schubse mehr, aber auch keine Laserkühlung. Die Atome stoßen miteinander zusammen und tauschen dabei Energie aus.', 'Die lila Kugel ist das „Radio-Messer“: Ein Radiowellen-Signal dreht jedes Atom, das so weit nach außen fliegt, um. Dann fällt es aus der Falle.'],
+  evap: ['4 · Verdampfungskühlung', 'Wie bei einer heißen Tasse Tee, die abkühlt, weil die schnellsten Teilchen als Dampf entweichen: Das Radio-Messer rückt langsam nach innen. Nur die schnellsten Atome schaffen es so weit nach außen und fliegen raus. Sie nehmen besonders viel Energie mit. Die übrigen stoßen zusammen und verteilen die Restenergie neu: Die Wolke wird kälter und dichter. Irgendwann entsteht ein Bose-Einstein-Kondensat (heller Kern).', 'Probiere: Mach das Verdampfen sehr kurz. Dann fliegen viele Atome raus, bevor sie durch Stöße abkühlen können, und es wird kaum kälter.'],
+};
+const ORDER = ['mot', 'cool', 'trap', 'evap'], RATE = { mot: 2e-3, cool: 2e-3, trap: 0.25, evap: 0.25 };
+let sim = new Sim(), paused = false, auto = false;
+
+// ---------- formatting (German decimal comma)
+const de = (s) => String(s).replace(/(\d)\.(\d)/g, '$1,$2');
+const fT = (T) => de(!isFinite(T) ? '—' : T >= 1e-3 ? (T * 1e3).toFixed(2) + ' mK' : T >= 1e-6 ? (T * 1e6).toFixed(T >= 1e-4 ? 0 : 1) + ' µK' : (T * 1e9).toFixed(0) + ' nK');
+const fE = (v, d = 1) => { if (!v) return '0'; const e = Math.floor(Math.log10(v)), m = v / 10 ** e; return de(m.toFixed(d)) + ' × 10' + String(e).replace('-', '⁻').replace(/\d/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]); };
+const fL = (m) => de(m >= 1e-3 ? +(m * 1e3).toPrecision(2) + ' mm' : +(m * 1e6).toPrecision(2) + ' µm');
+const fHz = (v) => de(v >= 1e6 ? (v / 1e6).toFixed(3) + ' MHz' : (v / 1e3).toFixed(1) + ' kHz');
+
+// ---------- 3D scene (1 unit = 1 mm; scene y = coil axis = physics z)
+const view = $('view'), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); view.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, 0.01, 1000);
+camera.position.set(60, 40, 80);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.minDistance = 1e-4; controls.maxDistance = 400; controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+scene.add(new THREE.AmbientLight(0x8899aa, 0.6)); const sun = new THREE.DirectionalLight(0xffffff, 0.9); sun.position.set(40, 80, 60); scene.add(sun);
+
+const add = (THREE_obj) => (scene.add(THREE_obj), THREE_obj);
+const beamMat = new THREE.MeshBasicMaterial({ color: 0xff2238, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const coreMat = beamMat.clone(), arrowMat = new THREE.MeshBasicMaterial({ color: 0xff4455 });
+const beams = new THREE.Group(); add(beams);
+for (const rot of [[0, 0, Math.PI / 2], [0, 0, 0], [Math.PI / 2, 0, 0]]) {
+  const g = new THREE.Group(); g.rotation.set(...rot);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(5, 5, 90, 40, 1, true), beamMat));
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 90, 24, 1, true), coreMat));
+  for (const sgn of [1, -1]) { const a = new THREE.Mesh(new THREE.ConeGeometry(2.4, 6, 20), arrowMat); a.position.y = sgn * 47; a.rotation.x = sgn > 0 ? Math.PI : 0; g.add(a); }
+  beams.add(g);
+}
+const coilMat = new THREE.MeshStandardMaterial({ color: 0xc8733a, metalness: 0.7, roughness: 0.35, emissive: 0x3a1200 });
+for (const y of [-22, 22]) { const c = add(new THREE.Mesh(new THREE.TorusGeometry(30, 3.2, 20, 80), coilMat)); c.rotation.x = Math.PI / 2; c.position.y = y; }
+add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(40, 40, 30, 8)), new THREE.LineBasicMaterial({ color: 0x5b6b80, transparent: true, opacity: 0.35 })));
+
+const knife = add(new THREE.Group());
+knife.add(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 24), new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false })));
+knife.add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), new THREE.MeshBasicMaterial({ color: 0xb48cff, wireframe: true, transparent: true, opacity: 0.22 })));
+
+function glowTex(stops) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  stops.forEach(([o, col]) => g.addColorStop(o, col)); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c);
+}
+const bec = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex([[0, '#fff'], [0.35, 'rgba(190,245,255,.9)'], [1, 'rgba(65,211,255,0)']]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+
+const pos = new Float32Array(Sim.CAP * 3), col = new Float32Array(Sim.CAP * 3), geo = new THREE.BufferGeometry();
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const atoms = add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 5, sizeAttenuation: false, vertexColors: true, map: glowTex([[0, '#fff'], [0.4, 'rgba(255,255,255,.7)'], [1, 'rgba(255,255,255,0)']]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+atoms.frustumCulled = false;
+const STOPS = [[0, 0.23, 0.24, 1], [0.25, 0.25, 0.83, 1], [0.5, 1, 1, 1], [0.75, 1, 0.7, 0.28], [1, 1, 0.23, 0.17]];
+function colour(v, out, o) { // log speed: 1 mm/s → 0, 30 m/s → 1
+  const t = Math.min(1, Math.max(0, (Math.log10(v + 1e-9) + 3) / 4.48)); let k = 1; while (k < 4 && STOPS[k][0] < t) k++;
+  const a = STOPS[k - 1], b = STOPS[k], f = (t - a[0]) / (b[0] - a[0]); for (let q = 1; q < 4; q++) out[o + q - 1] = a[q] + (b[q] - a[q]) * f;
+}
+
+// ---------- controls
+const sliders = {
+  det: [(v) => v, (p) => p.det, (v) => de(v.toFixed(2) + ' Γ (' + (v * 6.07).toFixed(1) + ' MHz)')],
+  sat: [(v) => 10 ** v, (p) => Math.log10(p.s), (v) => de((10 ** v).toPrecision(2))],
+  grad: [(v) => v, (p) => p.grad, (v) => de(v.toFixed(1) + ' G/cm')],
+  rfEnd: [(v) => C.nu0 + 10 ** v, (p) => Math.log10(p.rfEnd - C.nu0), (v) => fHz(C.nu0 + 10 ** v)],
+  evapTime: [(v) => v, (p) => p.evapTime, (v) => de(v.toFixed(1) + ' s')],
+};
+const key = { det: 'det', sat: 's', grad: 'grad', rfEnd: 'rfEnd', evapTime: 'evapTime' };
+for (const id in sliders) $(id).addEventListener('input', (e) => { sim.p[key[id]] = sliders[id][0](+e.target.value); if (id !== 'evapTime') sim.ramp = null; });
+const speedMul = () => 10 ** +$('speed').value;
+function syncSliders() {
+  for (const id in sliders) { const el = $(id), v = sliders[id][1](sim.p); if (document.activeElement !== el) el.value = v; $(id + 'O').textContent = sliders[id][2](+el.value); }
+  $('speedO').textContent = de(speedMul().toPrecision(2)) + '×';
+}
+
+function showStage() {
+  const s = sim.stage, i = ORDER.indexOf(s);
+  [...$('steps').children].forEach((d, k) => { d.className = k === i ? 'on' : k < i ? 'past' : ''; });
+  [$('infoH').textContent, $('infoP').textContent, $('infoTry').textContent] = INFO[s];
+  $('stageName').textContent = INFO[s][0];
+  $('next').disabled = s === 'evap';
+  const laser = s === 'mot' || s === 'cool';
+  $('laserCtl').hidden = !laser; $('rfCtl').hidden = laser; beams.visible = laser; knife.visible = !laser;
+  $('rXlbl').firstChild.textContent = laser ? 'Theorie: tiefste Temperatur' : 'Radio-Messer';
+}
+$('next').onclick = () => { const i = ORDER.indexOf(sim.stage); if (i < 3) { sim.setStage(ORDER[i + 1]); showStage(); } };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? 'Weiter' : 'Pause'; };
+$('reset').onclick = () => { sim = new Sim(); auto = $('auto').checked = false; showStage(); };
+$('runAll').onclick = () => { sim = new Sim(); auto = $('auto').checked = true; paused = false; $('pause').textContent = 'Pause'; zoomAuto = $('autozoom').checked = true; showStage(); };
+$('auto').onchange = (e) => { auto = e.target.checked; };
+let zoomAuto = true;
+$('autozoom').onchange = (e) => { zoomAuto = e.target.checked; };
+$('spin').onchange = (e) => { controls.autoRotate = e.target.checked; };
+renderer.domElement.addEventListener('wheel', () => { zoomAuto = $('autozoom').checked = false; }, { passive: true });
+
+// ---------- chart
+const chart = $('chart'), cx = chart.getContext('2d');
+function drawChart(st) {
+  const r = Math.min(devicePixelRatio, 2), W = chart.clientWidth, H = chart.clientHeight;
+  if (chart.width !== W * r) { chart.width = W * r; chart.height = H * r; }
+  cx.setTransform(r, 0, 0, r, 0, 0); cx.clearRect(0, 0, W, H);
+  const L = 50, B = 18, lo = -8, hi = -2, y = (T) => (H - B) - (Math.log10(T) - lo) / (hi - lo) * (H - B - 6);
+  cx.font = '11px "IBM Plex Mono"'; cx.textBaseline = 'middle';
+  for (let e = lo; e <= hi; e++) { cx.fillStyle = '#9aa6b6'; cx.fillText(fT(10 ** e), 0, y(10 ** e)); cx.fillStyle = '#1c232e'; cx.fillRect(L, y(10 ** e), W - L, 1); }
+  const h = sim.hist, n = Math.max(h.length, 60), x = (i) => L + i / (n - 1) * (W - L - 4);
+  let s0 = 0; // stage bands
+  for (let i = 1; i <= h.length; i++) if (i === h.length || h[i].stage !== h[s0].stage) {
+    cx.fillStyle = ['#1a1418', '#1a1218', '#121822', '#16122a'][ORDER.indexOf(h[s0].stage)]; cx.fillRect(x(s0), 0, x(i) - x(s0), H - B);
+    cx.fillStyle = '#9aa6b6'; cx.fillText(ORDER.indexOf(h[s0].stage) + 1, x(s0) + 3, H - 8); s0 = i;
+  }
+  const hline = (T, c) => { cx.strokeStyle = c; cx.setLineDash([4, 4]); cx.beginPath(); cx.moveTo(L, y(T)); cx.lineTo(W, y(T)); cx.stroke(); cx.setLineDash([]); };
+  hline(C.TD, '#ff3b4a'); hline(C.Trec, '#6b7686'); if (st.Tc) hline(st.Tc, '#41d3ff');
+  cx.strokeStyle = '#e9eef5'; cx.lineWidth = 2; cx.beginPath();
+  h.forEach((p, i) => { if (isFinite(p.T)) cx.lineTo(x(i), y(Math.max(p.T, 1e-8))); }); cx.stroke(); cx.lineWidth = 1;
+}
+
+// ---------- loop
+let last = performance.now(), camDist = 110;
+function frame(tNow) {
+  const dtReal = Math.min((tNow - last) / 1000, 0.05); last = tNow;
+  if (!paused) { if (sim.advance(RATE[sim.stage] * speedMul() * dtReal, 14, auto)) { auto = $('auto').checked = false; } }
+  if (ORDER.indexOf(sim.stage) !== ORDER.indexOf($('stageName').dataset.s)) { $('stageName').dataset.s = sim.stage; showStage(); }
+  const st = sim.stats(), laser = sim.stage === 'mot' || sim.stage === 'cool';
+
+  for (let i = 0; i < sim.n; i++) {
+    pos[3 * i] = sim.x[i] * 1e3; pos[3 * i + 1] = sim.z[i] * 1e3; pos[3 * i + 2] = sim.y[i] * 1e3;
+    colour(Math.hypot(sim.vx[i], sim.vy[i], sim.vz[i]), col, 3 * i);
+  }
+  geo.setDrawRange(0, sim.n); geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
+
+  const rCut = Math.sqrt(2 * sim.U / (C.m * C.omega ** 2)), R = Math.hypot(...st.sig) / Math.sqrt(3) || 1e-3;
+  knife.scale.setScalar(isFinite(rCut) ? rCut * 1e3 : 1);
+  bec.visible = st.frac > 0; bec.scale.setScalar(Math.max(st.Rtf || 0, R * 0.5) * 2.6e3); bec.material.opacity = Math.min(1, st.frac * 1.3);
+  beamMat.opacity = 0.03 + 0.05 * Math.min(1, Math.sqrt(sim.p.s)); coreMat.opacity = beamMat.opacity * 1.6;
+
+  // camera: keep the cloud (or the RF knife) filling the view
+  const half = sim.stage === 'mot' ? 14 : Math.max(3.2 * R, laser ? 0 : 1.1 * rCut, 2e-6) * 1e3, fovT = Math.tan(camera.fov * Math.PI / 360);
+  if (zoomAuto) {
+    camDist = Math.exp(Math.log(camDist) + (Math.log(half / fovT) - Math.log(camDist)) * 0.06);
+    camera.position.sub(controls.target).setLength(camDist).add(controls.target);
+  } else camDist = camera.position.distanceTo(controls.target);
+  camera.near = camDist / 200; camera.far = camDist * 50 + 500; camera.updateProjectionMatrix();
+  controls.update(); renderer.render(scene, camera);
+
+  // HUD + panel
+  const ppm = view.clientHeight / (2 * camDist * fovT), raw = 110 / ppm, e = 10 ** Math.floor(Math.log10(raw)), nice = [1, 2, 5, 10].find((m) => m * e >= raw) * e;
+  $('scalebar').style.width = nice * ppm + 'px'; $('scaleLbl').textContent = fL(nice / 1e3);
+  $('hudT').textContent = fT(st.T); $('rT').textContent = fT(st.T);
+  $('hudN').textContent = fE(st.N) + ' Atome in der Falle';
+  $('rN').textContent = fE(st.N); $('rD').textContent = st.n0 ? fE(st.n0 * 1e-6) + ' cm⁻³' : '—';
+  $('rX').textContent = laser ? fT(Sim.TDoppler(sim.p.det, sim.p.s)) : fHz(sim.rf());
+  const ms = sim.stage === 'mot' || sim.stage === 'cool';
+  $('hudTime').textContent = ms ? de((sim.t * 1e3).toFixed(1) + ' ms') : de(sim.t.toFixed(2) + ' s');
+  $('hudRate').textContent = paused ? 'pausiert' : (ms ? de((RATE[sim.stage] * speedMul() * 1e3).toPrecision(2)) + ' ms' : de((RATE[sim.stage] * speedMul()).toPrecision(2)) + ' s') + ' pro Sekunde (Zeitlupe)';
+  const mp = (v) => Math.min(100, Math.max(0, (Math.log10(v || 1e-9) + 7) / 9 * 100));
+  $('meterFill').style.width = mp(st.psd) + '%'; $('becMark').style.left = mp(2.612) + '%'; $('rPSD').textContent = st.psd ? fE(st.psd) : '—';
+  $('becTag').hidden = !(st.frac > 0); $('becTag').textContent = 'BEC! ' + Math.round(st.frac * 100) + ' % der Atome im Kondensat (entsteht unter ' + fT(st.Tc) + ')';
+  syncSliders(); drawChart(st);
+  requestAnimationFrame(frame);
+}
+const resize = new ResizeObserver(() => { renderer.setSize(view.clientWidth, view.clientHeight, false); camera.aspect = view.clientWidth / view.clientHeight; camera.updateProjectionMatrix(); });
+resize.observe(view);
+showStage(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
